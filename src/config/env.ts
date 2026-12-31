@@ -1,16 +1,19 @@
 import { z } from 'zod';
 
+const backendUrl = z.url({ protocol: /^https?$/, error: 'must be an http(s) address' }).transform((v) => v.replace(/\/+$/, ''));
+const backendKey = z.string().min(32, 'must be at least 32 characters');
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(5200),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// connection string'),
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().regex(/^\d+[smhd]$/, 'must look like 30m, 8h or 7d').default('8h'),
-  CORS_ORIGINS: z
-    .string()
-    .default('http://localhost:3000,http://localhost:3001')
-    .transform((v) => v.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean)),
-  UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+  // Each website's own backend, and the key it expects (ADMIN_API_KEY there).
+  DIWINE_CODE_API_URL: backendUrl.default('http://localhost:5202'),
+  DIWINE_CODE_API_KEY: backendKey,
+  HOUSE_OF_REY_API_URL: backendUrl.default('http://localhost:5201'),
+  HOUSE_OF_REY_API_KEY: backendKey,
 });
 
 export type Env = z.infer<typeof envSchema>;

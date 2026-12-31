@@ -1,14 +1,8 @@
 import type { ErrorRequestHandler } from 'express';
-import { MulterError } from 'multer';
 import { AppError, Errors } from '../utils/errors';
 
 function toAppError(err: unknown): AppError | null {
   if (err instanceof AppError) return err;
-  if (err instanceof MulterError) {
-    return err.code === 'LIMIT_FILE_SIZE'
-      ? Errors.validation({ resume: 'The file is larger than 5 MB' })
-      : Errors.invalid('The form could not be read.');
-  }
   // Two requests raced past the same check; the database's unique index stopped the second.
   if (typeof err === 'object' && err !== null && 'code' in err && err.code === 'P2002') return Errors.conflict('This already exists.');
   // Errors raised by Express's own body parser (bad JSON, too large).

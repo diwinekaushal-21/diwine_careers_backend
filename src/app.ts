@@ -1,4 +1,3 @@
-import cors from 'cors';
 import express, { type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -7,18 +6,16 @@ import type { Env } from './config/env';
 import { errorHandler } from './middleware/error.middleware';
 import { applicationRoutes, statsRoute } from './modules/applications/applications';
 import { authRoutes, requireUser } from './modules/auth/auth';
-import type { FileStore } from './modules/files/file-store';
 import { adminJobRoutes } from './modules/jobs/jobs';
-import { publicRoutes } from './modules/jobs/public';
+import { SiteApis } from './modules/sites/sites';
 import { Errors } from './utils/errors';
 
-export function createApp({ env, db, files }: { env: Env; db: Database; files: FileStore }): Express {
+export function createApp({ env, db }: { env: Env; db: Database }): Express {
   const app = express();
   // nginx and the admin panel run on the same machine; only they may say who the real client is.
   app.set('trust proxy', 'loopback');
   app.disable('x-powered-by');
-  // The websites are on other origins and read the public answers.
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
 
   const limiter = (windowMs: number, limit: number, skipSuccessfulRequests = false) =>
@@ -39,14 +36,14 @@ export function createApp({ env, db, files }: { env: Env; db: Database; files: F
     res.json({ data: 'ok' });
   });
 
-  app.use('/api/public', cors({ origin: env.CORS_ORIGINS }), publicRoutes(db, files, limiter(60 * 60_000, 20)));
   app.use('/api/auth', authRoutes(db, env, limiter(15 * 60_000, 10, true)));
 
+  const sites = new SiteApis(env);
   const admin = express.Router();
   admin.use(requireUser(db, env));
-  admin.use('/jobs', adminJobRoutes(db));
-  admin.use('/applications', applicationRoutes(db, files));
-  admin.use('/stats', statsRoute(db));
+  admin.use('/jobs', adminJobRoutes(sites));
+  admin.use('/applications', applicationRoutes(sites));
+  admin.use('/stats', statsRoute(sites));
   app.use('/api/admin', admin);
 
   app.use(() => {

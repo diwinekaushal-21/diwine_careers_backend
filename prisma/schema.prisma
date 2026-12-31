@@ -1,4 +1,5 @@
-// One database for both websites; every job says which site it belongs to.
+// Admin sign-ins only. Jobs and applications live in each website's own database
+// (houseOfRey_backend and diwineCode_backend).
 
 generator client {
   provider     = "prisma-client"
@@ -10,121 +11,15 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Site {
-  DIWINE_CODE
-  HOUSE_OF_REY
-}
-
-enum EmploymentType {
-  FULL_TIME
-  PART_TIME
-  CONTRACT
-  INTERNSHIP
-}
-
-enum Workplace {
-  ONSITE
-  HYBRID
-  REMOTE
-}
-
-enum JobStatus {
-  DRAFT
-  OPEN
-  CLOSED
-}
-
-enum Stage {
-  NEW
-  SHORTLISTED
-  INTERVIEW
-  OFFER
-  HIRED
-  REJECTED
-}
-
-enum EventKind {
-  APPLIED
-  STAGE_CHANGED
-  NOTE
-}
-
 model AdminUser {
-  id             String             @id @default(uuid(7)) @db.Uuid
-  email          String             @unique
+  id             String   @id @default(uuid(7)) @db.Uuid
+  email          String   @unique
   name           String
-  passwordHash   String             @map("password_hash")
-  active         Boolean            @default(true)
+  passwordHash   String   @map("password_hash")
+  active         Boolean  @default(true)
   /// Raised on a password change, which signs out every other session.
-  sessionVersion Int                @default(0) @map("session_version")
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  events         ApplicationEvent[]
+  sessionVersion Int      @default(0) @map("session_version")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("admin_user")
-}
-
-model Job {
-  id             String         @id @default(uuid(7)) @db.Uuid
-  site           Site
-  slug           String
-  title          String
-  department     String
-  location       String
-  employmentType EmploymentType @map("employment_type")
-  workplace      Workplace
-  experience     String?
-  salary         String?
-  summary        String
-  description    String
-  /// One requirement per line.
-  requirements   String
-  status         JobStatus      @default(DRAFT)
-  publishedAt    DateTime?      @map("published_at") @db.Timestamptz(3)
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  applications   Application[]
-
-  @@unique([site, slug])
-  @@index([site, status])
-  @@map("job")
-}
-
-model Application {
-  id           String             @id @default(uuid(7)) @db.Uuid
-  jobId        String             @map("job_id") @db.Uuid
-  name         String
-  email        String
-  phone        String
-  location     String?
-  portfolioUrl String?            @map("portfolio_url")
-  coverLetter  String?            @map("cover_letter")
-  resumeKey    String             @map("resume_key")
-  resumeName   String             @map("resume_name")
-  resumeMime   String             @map("resume_mime")
-  stage        Stage              @default(NEW)
-  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  // A job with applications cannot be deleted, only closed.
-  job          Job                @relation(fields: [jobId], references: [id], onDelete: Restrict)
-  events       ApplicationEvent[]
-
-  @@unique([jobId, email])
-  @@index([stage, createdAt])
-  @@map("application")
-}
-
-model ApplicationEvent {
-  id            String      @id @default(uuid(7)) @db.Uuid
-  applicationId String      @map("application_id") @db.Uuid
-  userId        String?     @map("user_id") @db.Uuid
-  kind          EventKind
-  fromStage     Stage?      @map("from_stage")
-  toStage       Stage?      @map("to_stage")
-  note          String?
-  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  user          AdminUser?  @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  @@index([applicationId, createdAt])
-  @@map("application_event")
 }

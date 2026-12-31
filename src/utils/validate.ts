@@ -12,11 +12,6 @@ export function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<
 
 export const requiredText = (max: number) => z.string('Required').trim().min(1, 'Required').max(max, `At most ${max} characters`);
 
-/** An optional text; blank is stored as null. */
-export const optionalText = (max: number) =>
-  z.string().trim().max(max, `At most ${max} characters`).nullish().transform((v) => v || null);
-
-export const emailText = z.string('Required').trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address'));
 
 /** A row id from the URL. A malformed one is simply not found. */
 export function idParam(value: unknown, what: string): string {

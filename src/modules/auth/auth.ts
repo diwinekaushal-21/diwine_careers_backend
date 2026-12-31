@@ -22,6 +22,22 @@ const loginBody = z.object({
   password: z.string('Required').min(1, 'Required').max(200),
 });
 
+/**
+ * A new database starts with this sign-in, so the panel can be opened right after a deploy.
+ * The password is in the code, so change it on the Account page. Only done when there are no admins at all,
+ * so a restart never brings the old password back.
+ */
+export const DEFAULT_ADMIN = { email: 'admin', name: 'Admin', password: '123' };
+
+export async function createDefaultAdmin(db: Database): Promise<void> {
+  if ((await db.adminUser.count()) > 0) return;
+  const { password, ...admin } = DEFAULT_ADMIN;
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  // skipDuplicates: two copies of the backend may start at the same moment.
+  const { count } = await db.adminUser.createMany({ data: [{ ...admin, passwordHash }], skipDuplicates: true });
+  if (count) console.warn(`Created the default sign-in "${admin.email}". Change its password on the Account page.`);
+}
+
 export interface SessionUser {
   id: string;
   email: string;
