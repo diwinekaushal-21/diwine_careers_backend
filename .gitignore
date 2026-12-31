@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client (rebuilt by npm install / npm run build)
+src/generated/
+
+# Applicants' resumes: personal data, never commit
+uploads/
